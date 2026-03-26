@@ -118,6 +118,32 @@ namespace Calculadora
 
 
         // --------------------------------------------------------
+        // MÉTODO: FormatarNotacaoCientifica
+        // --------------------------------------------------------
+        // Converte números maiores que 10 dígitos para notação E+
+        // Exemplo: 12345678901 → 1.23457E+10
+        // --------------------------------------------------------
+        public string FormatarNotacaoCientifica(double numero)
+        {
+            // Obtém o valor absoluto para contar os dígitos
+            double numeroAbsoluto = Math.Abs(numero);
+            
+            // Converte para string e conta os dígitos (sem ponto decimal)
+            string numeroStr = numeroAbsoluto.ToString();
+            int digitosSemPonto = numeroStr.Replace(".", "").Replace("-", "").Length;
+            
+            // Se tem mais de 10 dígitos, usa notação científica
+            if (digitosSemPonto > 10)
+            {
+                // "E6" garante 6 dígitos significativos em notação científica
+                return numero.ToString("E6");
+            }
+            
+            return numero.ToString();
+        }
+
+
+        // --------------------------------------------------------
         // MÉTODO: Calcular  (método principal / dispatcher)
         // --------------------------------------------------------
         // Este método recebe a operação como texto ("+", "-", "*", "/")
@@ -164,7 +190,7 @@ namespace Calculadora
         static void Main(string[] args)
         {
             // Cria uma instância (objeto) da classe Calculator
-
+            // "new Calculator()" = "construa uma calculadora para mim"
             Calculator calc = new Calculator();
 
             Console.WriteLine("======================================");
