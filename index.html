@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<!--
+  ============================================================
+  CALCULADORA - VISUAL HTML (estilo Windows 11)
+  
+  Este arquivo contém:
+  - HTML  → estrutura (os botões, o display)
+  - CSS   → aparência (cores, tamanhos, sombras)
+  - JS    → comportamento (o que acontece ao clicar)
+  
+  A lógica espelha a Calculator.cs: as mesmas operações
+  (+, -, *, /) são feitas aqui em JavaScript.
+  ============================================================
+-->
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadora</title>
+
+  <!-- Fonte do Google Fonts — "Segoe UI" look-alike moderno -->
+  <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+
+  <style>
+    /* ========================================================
+       RESET E BASE
+       Remove estilos padrão do navegador e define a base
+    ======================================================== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    /* Centraliza a calculadora na tela */
+    body {
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: #1a1a2e;          /* Fundo escuro azulado */
+      font-family: 'Outfit', sans-serif;
+    }
+
+    /* ========================================================
+       CONTAINER PRINCIPAL DA CALCULADORA
+    ======================================================== */
+    .calculator {
+      width: 320px;
+      background: #202020;          /* Cinza escuro — estilo Windows dark */
+      border-radius: 16px;
+      overflow: hidden;
+      box-shadow:
+        0 32px 80px rgba(0,0,0,0.6),
+        0 0 0 1px rgba(255,255,255,0.06);
+    }
+
+    /* ========================================================
+       BARRA DE TÍTULO (imita o topo da janela do Windows)
+    ======================================================== */
+    .title-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px 8px;
+      background: #202020;
+    }
+
+    .title-bar span {
+      font-size: 13px;
+      font-weight: 500;
+      color: #e0e0e0;
+      letter-spacing: 0.3px;
+    }
+
+    /* Botões de fechar/minimizar decorativos */
+    .win-buttons {
+      display: flex;
+      gap: 8px;
+    }
+    .win-btn {
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      cursor: pointer;
+      transition: opacity 0.2s;
+    }
+    .win-btn:hover { opacity: 0.8; }
+    .win-btn.close   { background: #ff5f57; }
+    .win-btn.min     { background: #febc2e; }
+    .win-btn.max     { background: #28c840; }
+
+    /* ========================================================
+       DISPLAY (onde os números aparecem)
+    ======================================================== */
+    .display {
+      padding: 8px 20px 16px;
+      text-align: right;
+      background: #202020;
+    }
+
+    /* Linha superior: mostra a expressão anterior (ex: "12 +") */
+    .display-expression {
+      font-size: 14px;
+      color: #808080;
+      height: 20px;
+      margin-bottom: 4px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+    }
+
+    /* Linha principal: número atual digitado */
+    .display-main {
+      font-size: 42px;
+      font-weight: 300;
+      color: #ffffff;
+      letter-spacing: -1px;
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      max-width: 100%;
+    }
+
+    /* ========================================================
+       GRADE DE BOTÕES
+       "grid" divide a área em colunas e linhas automaticamente
+    ======================================================== */
+    .buttons {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr); /* 4 colunas iguais */
+      gap: 1px;
+      background: #111;       /* Cor do espaço entre os botões */
+      border-top: 1px solid #333;
+    }
+
+    /* ========================================================
+       ESTILO BASE DOS BOTÕES
+    ======================================================== */
+    .btn {
+      border: none;
+      padding: 0;
+      height: 68px;
+      font-family: 'Outfit', sans-serif;
+      font-size: 16px;
+      font-weight: 400;
+      cursor: pointer;
+      transition: background 0.1s ease, transform 0.08s ease;
+      user-select: none;
+      outline: none;
+    }
+
+    /* Efeito ao pressionar o botão */
+    .btn:active {
+      transform: scale(0.95);
+    }
+
+    /* --------------------------------------------------------
+       Botões numéricos (0-9 e ponto decimal)
+    -------------------------------------------------------- */
+    .btn-number {
+      background: #2d2d2d;
+      color: #f0f0f0;
+    }
+    .btn-number:hover { background: #3a3a3a; }
+
+    /* --------------------------------------------------------
+       Botões de operação (+, -, ×, ÷)
+    -------------------------------------------------------- */
+    .btn-operator {
+      background: #333;
+      color: #f0f0f0;
+      font-size: 20px;
+    }
+    .btn-operator:hover { background: #4a4a4a; }
+
+    /* Destaque no operador selecionado atualmente */
+    .btn-operator.active {
+      background: #0078d4;   /* Azul Windows */
+      color: #fff;
+    }
+
+    /* --------------------------------------------------------
+       Botão de igual (=) — destaque azul Windows
+    -------------------------------------------------------- */
+    .btn-equals {
+      background: #0078d4;
+      color: #ffffff;
+      font-size: 20px;
+    }
+    .btn-equals:hover { background: #1a8fe0; }
+
+    /* --------------------------------------------------------
+       Botões de ação (C, ±, %)
+    -------------------------------------------------------- */
+    .btn-action {
+      background: #3a3a3a;
+      color: #f0f0f0;
+    }
+    .btn-action:hover { background: #4d4d4d; }
+
+    /* --------------------------------------------------------
+       Botão 0 ocupa duas colunas (igual à calculadora Windows)
+    -------------------------------------------------------- */
+    .btn-zero {
+      grid-column: span 2;   /* Ocupa 2 colunas da grade */
+      text-align: left;
+      padding-left: 26px;
+    }
+
+    /* ========================================================
+       MENSAGEM DE ERRO
+    ======================================================== */
+    .error {
+      color: #ff6b6b !important;
+      font-size: 22px !important;
+    }
+  </style>
+</head>
+
+<body>
+
+  <!-- ========================================================
+       ESTRUTURA HTML DA CALCULADORA
+  ======================================================== -->
+  <div class="calculator">
+
+    <!-- Barra de título decorativa -->
+    <div class="title-bar">
+      <span>Calculadora</span>
+      <div class="win-buttons">
+        <div class="win-btn min"></div>
+        <div class="win-btn max"></div>
+        <div class="win-btn close"></div>
+      </div>
+    </div>
+
+    <!-- Display: mostra os números e resultado -->
+    <div class="display">
+      <!-- Expressão acima (ex: "15 ×") -->
+      <div class="display-expression" id="expression"></div>
+      <!-- Número principal -->
+      <div class="display-main" id="display">0</div>
+    </div>
+
+    <!-- Grade de botões -->
+    <div class="buttons">
+      <!-- Linha 1: ações especiais + divisão -->
+      <button class="btn btn-action" onclick="limpar()">C</button>
+      <button class="btn btn-action" onclick="inverterSinal()">±</button>
+      <button class="btn btn-action" onclick="porcentagem()">%</button>
+      <button class="btn btn-operator" id="op-/" onclick="selecionarOperador('/')">÷</button>
+
+      <!-- Linha 2: 7, 8, 9, multiplicação -->
+      <button class="btn btn-number" onclick="adicionarDigito('7')">7</button>
+      <button class="btn btn-number" onclick="adicionarDigito('8')">8</button>
+      <button class="btn btn-number" onclick="adicionarDigito('9')">9</button>
+      <button class="btn btn-operator" id="op-*" onclick="selecionarOperador('*')">×</button>
+
+      <!-- Linha 3: 4, 5, 6, subtração -->
+      <button class="btn btn-number" onclick="adicionarDigito('4')">4</button>
+      <button class="btn btn-number" onclick="adicionarDigito('5')">5</button>
+      <button class="btn btn-number" onclick="adicionarDigito('6')">6</button>
+      <button class="btn btn-operator" id="op--" onclick="selecionarOperador('-')">−</button>
+
+      <!-- Linha 4: 1, 2, 3, adição -->
+      <button class="btn btn-number" onclick="adicionarDigito('1')">1</button>
+      <button class="btn btn-number" onclick="adicionarDigito('2')">2</button>
+      <button class="btn btn-number" onclick="adicionarDigito('3')">3</button>
+      <button class="btn btn-operator" id="op-+" onclick="selecionarOperador('+')">+</button>
+
+      <!-- Linha 5: 0 (largo), ponto decimal, igual -->
+      <button class="btn btn-number btn-zero" onclick="adicionarDigito('0')">0</button>
+      <button class="btn btn-number" onclick="adicionarPonto()">.</button>
+      <button class="btn btn-equals" onclick="calcular()">=</button>
+    </div>
+
+  </div>
+
+  <!-- ========================================================
+       JAVASCRIPT — LÓGICA DA CALCULADORA
+       (equivalente ao Calculator.cs)
+  ======================================================== -->
+  <script>
+
+    // --------------------------------------------------------
+    // VARIÁVEIS DE ESTADO
+    // Guardam as informações enquanto o usuário usa a calculadora
+    // --------------------------------------------------------
+
+    let displayAtual   = "0";      // O que está sendo mostrado no display
+    let primeiroNumero = null;     // Primeiro número digitado
+    let operador       = null;     // Operador selecionado (+, -, *, /)
+    let aguardandoSegundo = false; // Flag: estamos esperando o 2º número?
+    let resultadoMostrado = false; // Flag: acabamos de mostrar um resultado?
+
+
+    // --------------------------------------------------------
+    // FUNÇÃO: atualizarDisplay
+    // Responsável por mostrar o valor atual no display da tela.
+    // É chamada sempre que algo muda.
+    // --------------------------------------------------------
+    function atualizarDisplay() {
+      const displayEl = document.getElementById("display");
+      displayEl.textContent = displayAtual;
+
+      // Se o texto for muito longo, diminui a fonte automaticamente
+      if (displayAtual.length > 9) {
+        displayEl.style.fontSize = "28px";
+      } else {
+        displayEl.style.fontSize = "42px";
+      }
+    }
+
+
+    // --------------------------------------------------------
+    // FUNÇÃO: adicionarDigito
+    // Chamada quando o usuário clica em um número (0 a 9).
+    // Concatena (junta) o dígito ao número sendo digitado.
+    // --------------------------------------------------------
+    function adicionarDigito(digito) {
+      // Se acabamos de calcular um resultado, começa um número novo
+      if (resultadoMostrado) {
+        displayAtual = digito;
+        resultadoMostrado = false;
+        atualizarDisplay();
+        return;
+      }
+
+      // Se estamos esperando o 2º número, inicia com o dígito clicado
+      if (aguardandoSegundo) {
+        displayAtual = digito;
+        aguardandoSegundo = false;
+      } else {
+        // Impede que o display inicie com vários zeros (ex: "0007")
+        // Se o display é "0", substitui pelo dígito; senão, concatena
+        displayAtual = displayAtual === "0" ? digito : displayAtual + digito;
+      }
+
+      atualizarDisplay();
+    }
+
+
+    // --------------------------------------------------------
+    // FUNÇÃO: adicionarPonto
+    // Permite que o usuário digitar números decimais (ex: 3.14).
+    // Garante que não seja adicionado dois pontos no mesmo número.
+    // --------------------------------------------------------
+    function adicionarPonto() {
+      if (aguardandoSegundo) {
+        displayAtual = "0.";
+        aguardandoSegundo = false;
+        atualizarDisplay();
+        return;
+      }
+
+      // "includes('.')" verifica se o texto já contém um ponto
+      // Se já tem, não faz nada
+      if (!displayAtual.includes(".")) {
+        displayAtual += ".";
+        atualizarDisplay();
+      }
+    }
+
+
+    // --------------------------------------------------------
+    // FUNÇÃO: selecionarOperador
+    // Chamada quando o usuário clica em +, -, * ou /.
+    // Salva o primeiro número e o operador, aguarda o segundo.
+    // --------------------------------------------------------
+    function selecionarOperador(op) {
+      // Remove o destaque azul de todos os botões de operador
+      document.querySelectorAll(".btn-operator").forEach(b => b.classList.remove("active"));
+
+      // Destaca o operador recém selecionado (feedback visual)
+      const botaoAtivo = document.getElementById("op-" + op);
+      if (botaoAtivo) botaoAtivo.classList.add("active");
+
+      // Se já temos um primeiro número E um operador E não estamos
+      // esperando o segundo → calcula parcialmente (ex: 5 + 3 * ...)
+      if (primeiroNumero !== null && !aguardandoSegundo) {
+        calcular(true); // passa "true" para indicar que não é o cálculo final
+      }
+
+      // Salva o número atual como o primeiro número da operação
+      primeiroNumero = parseFloat(displayAtual);
+      operador = op;
+      aguardandoSegundo = true;
+      resultadoMostrado = false;
+
+      // Mostra a expressão parcial no display superior (ex: "5 +")
+      const simbolo = { "+": "+", "-": "−", "*": "×", "/": "÷" };
+      document.getElementById("expression").textContent =
+        primeiroNumero + " " + (simbolo[op] || op);
+    }
+
+
+    // --------------------------------------------------------
+    // FUNÇÃO: calcular
+    // Realiza a operação matemática. Equivalente ao método
+    // "Calcular()" do Calculator.cs — é o coração da calculadora.
+    //
+    // Parâmetro "parcial": se true, não limpa tudo (cálculo encadeado)
+    // --------------------------------------------------------
+    function calcular(parcial = false) {
+      // Se não temos operador ou primeiro número, não faz nada
+      if (operador === null || primeiroNumero === null) return;
+
+      const segundoNumero = parseFloat(displayAtual);
+      let resultado;
+
+      // "switch": verifica qual operador foi selecionado
+      // e realiza a operação correspondente
+      switch (operador) {
+        case "+":
+          // SOMA: adiciona os dois números
+          resultado = primeiroNumero + segundoNumero;
+          break;
+
+        case "-":
+          // SUBTRAÇÃO: subtrai o segundo do primeiro
+          resultado = primeiroNumero - segundoNumero;
+          break;
+
+        case "*":
+          // MULTIPLICAÇÃO: multiplica os dois números
+          resultado = primeiroNumero * segundoNumero;
+          break;
+
+        case "/":
+          // DIVISÃO: verifica se o divisor é zero antes de dividir
+          // (igual ao "if (segundoNumero == 0)" do Calculator.cs)
+          if (segundoNumero === 0) {
+            displayAtual = "Erro";
+            document.getElementById("display").classList.add("error");
+            document.getElementById("expression").textContent = "";
+            primeiroNumero = null;
+            operador = null;
+            aguardandoSegundo = false;
+            atualizarDisplay();
+            return; // Interrompe a função aqui
+          }
+          resultado = primeiroNumero / segundoNumero;
+          break;
+
+        default:
+          return;
+      }
+
+      // Formata o resultado:
+      // Se for um número muito longo em decimal, limita a 10 casas
+      // "toPrecision" cuida disso sem cortar inteiros desnecessariamente
+      let resultadoFormatado = parseFloat(resultado.toPrecision(10)).toString();
+
+      displayAtual = resultadoFormatado;
+      document.getElementById("display").classList.remove("error");
+
+      if (!parcial) {
+        // Cálculo final (usuário pressionou "=")
+        document.getElementById("expression").textContent = "";
+        primeiroNumero = null;
+        operador = null;
+        resultadoMostrado = true;
+        // Remove destaque dos operadores
+        document.querySelectorAll(".btn-operator").forEach(b => b.classList.remove("active"));
+      } else {
+        // Cálculo encadeado: o resultado vira o novo primeiroNumero
+        primeiroNumero = resultado;
+      }
+
+      atualizarDisplay();
+    }
+
+
+    // --------------------------------------------------------
+    // FUNÇÃO: limpar (botão "C")
+    // Reinicia todos os estados da calculadora para o zero.
+    // Equivale a ligar a calculadora do zero.
+    // --------------------------------------------------------
+    function limpar() {
+      displayAtual      = "0";
+      primeiroNumero    = null;
+      operador          = null;
+      aguardandoSegundo = false;
+      resultadoMostrado = false;
+
+      document.getElementById("expression").textContent = "";
+      document.getElementById("display").classList.remove("error");
+      document.querySelectorAll(".btn-operator").forEach(b => b.classList.remove("active"));
+
+      atualizarDisplay();
+    }
+
+
+    // --------------------------------------------------------
+    // FUNÇÃO: inverterSinal (botão "±")
+    // Muda o sinal do número atual: positivo vira negativo e vice-versa.
+    // Matematicamente: multiplica por -1
+    // --------------------------------------------------------
+    function inverterSinal() {
+      // "parseFloat" converte o texto do display para número
+      // Multiplica por -1 para inverter o sinal
+      const numero = parseFloat(displayAtual) * -1;
+      displayAtual = numero.toString();
+      atualizarDisplay();
+    }
+
+    // --------------------------------------------------------
+    // FUNÇÃO: porcentagem (botão "%")
+    // Calcula a porcentagem do primeiro número.
+    // Exemplo: 100 + 5% = 105 (adiciona 5% de 100)
+    // --------------------------------------------------------
+    function porcentagem() {
+      if (primeiroNumero === null || operador === null) {
+      // Se não há operação em andamento, apenas divide por 100
+      const numero = parseFloat(displayAtual) / 100;
+      displayAtual = numero.toString();
+      } else {
+      // Calcula a porcentagem do primeiro número
+      const percentual = (primeiroNumero * parseFloat(displayAtual)) / 100;
+      displayAtual = percentual.toString();
+      }
+      atualizarDisplay();
+    }
+
+    // --------------------------------------------------------
+    // SUPORTE AO TECLADO
+    // Permite que o usuário use o teclado físico além dos botões.
+    // "addEventListener" fica "ouvindo" eventos no documento.
+    // --------------------------------------------------------
+    document.addEventListener("keydown", function(evento) {
+      const tecla = evento.key;  // Qual tecla foi pressionada?
+
+      // Números de 0 a 9
+      if (tecla >= "0" && tecla <= "9") adicionarDigito(tecla);
+
+      // Operadores
+      else if (tecla === "+") selecionarOperador("+");
+      else if (tecla === "-") selecionarOperador("-");
+      else if (tecla === "*") selecionarOperador("*");
+      else if (tecla === "/") {
+        evento.preventDefault(); // Evita o atalho do navegador (busca rápida)
+        selecionarOperador("/");
+      }
+
+      // Enter ou "=" calcula o resultado
+     else if (tecla === "Enter" || tecla === "=") calcular();
+
+      // Backspace: apaga o último dígito
+      else if (tecla === "Backspace") {
+        if (displayAtual.length > 1) {
+          displayAtual = displayAtual.slice(0, -1); // Remove o último caractere
+        } else {
+          displayAtual = "0";
+        }
+        atualizarDisplay();
+      }
+
+      // Esc: limpa tudo (igual ao botão C)
+      else if (tecla === "Escape") limpar();
+
+      // Ponto decimal (tanto "." quanto ",")
+      else if (tecla === "." || tecla === ",") adicionarPonto();
+    });
+
+  </script>
+</body>
+</html>
